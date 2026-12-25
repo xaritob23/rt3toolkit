@@ -40,6 +40,11 @@ jobs:
           done
           tail -40 pytest.log
           exit 1
+      - name: Launcher smoke (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: start.bat --help
+
       - name: CLI smoke
         shell: bash
         run: |
