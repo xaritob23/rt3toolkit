@@ -1,0 +1,13 @@
+# Все текстовые файлы — LF, кроме того, что должно быть CRLF.
+* text=auto eol=lf
+
+# .bat/.cmd читает cmd.exe; LF-переводы строк и не-ASCII символы ломают
+# пакетные файлы (ошибки вида "'слово' is not recognized as an internal
+# command"). Держим их строго ASCII + CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.zip binary
