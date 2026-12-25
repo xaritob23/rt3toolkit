@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rt3kit"
+version = "0.1.0"
+description = "RT3 Toolkit - тренер и редактор для Railroad Tycoon 3 (деньги компании, поезда, сохранения)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "rt3toolkit contributors" }]
+keywords = ["railroad-tycoon-3", "trainer", "modding", "cheat", "save-editor"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: Microsoft :: Windows",
+  "License :: OSI Approved :: MIT License",
+]
+dependencies = []
+
+[project.scripts]
+rt3kit = "rt3kit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/xaritob23/rt3toolkit"
+
+[tool.setuptools]
+packages = ["rt3kit"]
+
+[tool.setuptools.package-data]
+rt3kit = ["webui/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
