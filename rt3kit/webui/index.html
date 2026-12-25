@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RT3 Toolkit</title>
+<style>
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --panel2: #23272f; --line: #2f353f;
+    --text: #e6e8ec; --muted: #98a1ae; --accent: #d9a441; --ok: #4caf7d; --bad: #d9534f;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+           padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0 12px 0 0; letter-spacing: .3px; }
+  header h1 span { color: var(--accent); }
+  .pill { padding: 3px 9px; border-radius: 20px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.on { color: #0f1a14; background: var(--ok); border-color: var(--ok); font-weight: 600; }
+  .pill.demo { color: #221a08; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  nav { display: flex; gap: 4px; padding: 10px 16px 0; flex-wrap: wrap; }
+  nav button { background: transparent; border: 1px solid transparent; border-bottom: none;
+               color: var(--muted); padding: 8px 14px; border-radius: 8px 8px 0 0; cursor: pointer; }
+  nav button.active { background: var(--panel); color: var(--text); border-color: var(--line); }
+  main { padding: 16px; display: grid; gap: 16px; }
+  section { display: none; }
+  section.active { display: grid; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  .card h3 { margin: 14px 0 8px; font-size: 13px; color: var(--muted); font-weight: 600;
+             text-transform: uppercase; letter-spacing: .6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  input, select, button { font: inherit; }
+  input, select { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+                  border-radius: 7px; padding: 7px 9px; min-width: 90px; }
+  input.wide { min-width: 220px; flex: 1; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+           border-radius: 7px; padding: 7px 12px; cursor: pointer; }
+  button:hover { border-color: #4a5262; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1a1408; font-weight: 600; }
+  button.danger { border-color: #6d3230; color: #f0a9a7; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+  td.mono, .mono { font-family: Consolas, "Courier New", monospace; }
+  .muted { color: var(--muted); }
+  .cheat { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center;
+           padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .cheat:last-child { border-bottom: none; }
+  .cheat b { font-weight: 600; }
+  .cheat small { color: var(--muted); display: block; }
+  #log { max-height: 320px; overflow: auto; font-size: 13px; }
+  #log div { padding: 3px 0; border-bottom: 1px solid #22262d; }
+  #log .t { color: var(--muted); margin-right: 8px; font-family: Consolas, monospace; }
+  #toast { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 10; }
+  #toast div { background: var(--panel2); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+               padding: 10px 14px; border-radius: 8px; max-width: 420px; box-shadow: 0 6px 20px #0008; }
+  #toast div.err { border-left-color: var(--bad); }
+  #toast div.ok { border-left-color: var(--ok); }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 6px 0 0; }
+  code { background: #0f1115; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RT3 <span>Toolkit</span></h1>
+  <span id="status-pill" class="pill">не подключено</span>
+  <span id="status-text" class="muted"></span>
+  <div style="flex:1"></div>
+  <button id="btn-connect" class="primary">Подключиться к RT3</button>
+  <button id="btn-demo">Демо-режим</button>
+  <button id="btn-detach" class="danger">Отключиться</button>
+</header>
+
+<nav>
+  <button data-tab="money" class="active">Деньги и читы</button>
+  <button data-tab="scan">Сканер памяти</button>
+  <button data-tab="saves">Сохранения</button>
+  <button data-tab="log">Журнал</button>
+</nav>
+
+<main>
+  <!-- ДЕНЬГИ И ЧИТЫ -->
+  <section id="tab-money" class="active">
+    <div class="grid2">
+      <div class="card">
+        <h2>Быстрые деньги</h2>
+        <div class="row">
+          <input id="money-amount" class="wide" value="10 000 000" placeholder="сумма, например 10 000 000">
+          <select id="money-target">
+            <option value="company">компании</option>
+            <option value="player">игроку</option>
+          </select>
+          <button id="money-go" class="primary">Начислить</button>
+        </div>
+        <p class="hint">Работает через встроенные чит-коды игры (<code>subsidy</code>, <code>bailout</code>,
+          <code>fat cat</code>, <code>big dog</code>). Игра должна быть запущена и не в паузе.</p>
+        <h3>Способ ввода</h3>
+        <div class="row">
+          <select id="input-method">
+            <option value="sendinput">SendInput (печатает сам)</option>
+            <option value="postmessage">PostMessage (без фокуса окна)</option>
+            <option value="clipboard">Только в буфер обмена</option>
+          </select>
+          <button id="method-save">Запомнить</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Подключение</h2>
+        <div class="row">
+          <select id="process-list"><option value="">— найти RT3 —</option></select>
+          <button id="btn-refresh-proc">Обновить</button>
+        </div>
+        <p class="hint">Если не подключается — запустите ярлык <code>RT3 Toolkit (администратор)</code>.
+          В демо-режиме вместо игры используется имитация: можно потренироваться.</p>
+        <h3>Что уже сделано</h3>
+        <div id="quick-state" class="muted">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Читы RT3</h2>
+      <div class="row" style="margin-bottom:8px">
+        <span class="muted">Повторов:</span>
+        <input id="cheat-times" type="number" value="1" min="1" max="500" style="width:80px">
+        <span class="hint">Коды печатаются в консоль игры автоматически (точка + код + Enter).</span>
+      </div>
+      <div id="cheat-list"></div>
+    </div>
+  </section>
+
+  <!-- СКАНЕР -->
+  <section id="tab-scan">
+    <div class="card">
+      <h2>Поиск значения в памяти</h2>
+      <div class="row">
+        <select id="scan-type">
+          <option value="int32">int32 (целое, 4 байта)</option>
+          <option value="uint32">uint32 (беззнаковое, 4 байта)</option>
+          <option value="int64">int64 (целое, 8 байт)</option>
+          <option value="float">float (дробное, 4 байта)</option>
+          <option value="double">double (дробное, 8 байт)</option>
+        </select>
+        <input id="scan-value" class="wide" placeholder="значение, которое видите в игре (например 4500000)">
+        <button id="scan-first" class="primary">Первый скан</button>
+        <button id="scan-frozen-scan" title="без значения: снимок памяти">Снимок (неизвестное значение)</button>
+        <button id="scan-reset">Сброс</button>
+      </div>
+      <p class="hint">Классический сценарий: введите деньги компании → «Первый скан» → измените баланс в игре
+        → выберите «изменилось» и нажмите «Следующий скан» → останется 1–3 адреса.</p>
+      <div class="row" style="margin-top:8px">
+        <select id="scan-mode">
+          <option value="exact">равно значению</option>
+          <option value="changed">изменилось</option>
+          <option value="unchanged">не изменилось</option>
+          <option value="increased">увеличилось</option>
+          <option value="decreased">уменьшилось</option>
+          <option value="bigger">больше чем</option>
+          <option value="smaller">меньше чем</option>
+          <option value="range">в диапазоне</option>
+        </select>
+        <input id="scan-value2" placeholder="значение для фильтра (если нужно)">
+        <button id="scan-next">Следующий скан</button>
+        <span id="scan-info" class="muted">сканер не запускался</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Найденные адреса</h2>
+      <div class="row" style="margin-bottom:8px">
+        <button id="scan-prev" class="small">← назад</button>
+        <span id="scan-page" class="muted">0</span>
+        <button id="scan-nextpage" class="small">вперёд →</button>
+        <span class="hint">Двойной клик по строке — заморозить значение на текущем.</span>
+      </div>
+      <table>
+        <thead><tr><th>Адрес</th><th>Значение</th><th>Новое значение</th><th></th></tr></thead>
+        <tbody id="results-body"><tr><td colspan="4" class="muted">пока пусто</td></tr></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Замороженные значения</h2>
+      <table>
+        <thead><tr><th>Адрес</th><th>Значение</th><th>Тип</th><th></th></tr></thead>
+        <tbody id="frozen-body"><tr><td colspan="4" class="muted">ничего не заморожено</td></tr></tbody>
+      </table>
+      <div class="row" style="margin-top:8px"><button id="unfreeze-all" class="danger">Снять всю заморозку</button></div>
+    </div>
+  </section>
+
+  <!-- СОХРАНЕНИЯ -->
+  <section id="tab-saves">
+    <div class="card">
+      <h2>Папка сохранений</h2>
+      <div class="row">
+        <input id="saves-dir" class="wide" placeholder="C:\Users\...\Documents\My Games\Railroad Tycoon 3">
+        <button id="saves-dir-save">Сохранить путь</button>
+        <button id="saves-refresh">Обновить список</button>
+      </div>
+      <p id="saves-hint" class="hint">Автопоиск папки с сохранениями выполняется при обновлении списка.</p>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h2>Файлы (.gms / .gmc / .gmp)</h2>
+        <table><thead><tr><th>Файл</th><th>Размер</th><th></th></tr></thead>
+          <tbody id="saves-body"><tr><td colspan="3" class="muted">нет данных</td></tr></tbody></table>
+      </div>
+      <div class="card">
+        <h2>Информация и деньги компании</h2>
+        <div id="save-info" class="muted">выберите файл слева</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ЖУРНАЛ -->
+  <section id="tab-log">
+    <div class="card">
+      <h2>Журнал действий</h2>
+      <div id="log"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+let state = { status: null, results: [], page: 0, pageSize: 100, save: null };
+
+function toast(text, kind) {
+  const el = document.createElement('div');
+  el.textContent = text;
+  if (kind) el.className = kind;
+  $('#toast').appendChild(el);
+  setTimeout(() => el.remove(), kind === 'err' ? 9000 : 5000);
+}
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  };
+  let response;
+  try {
+    response = await fetch(path, opts);
+  } catch (err) {
+    toast('Нет связи с сервером RT3 Toolkit: ' + err, 'err');
+    throw err;
+  }
+  const data = await response.json().catch(() => ({ ok: false, error: 'ответ не JSON' }));
+  if (!data.ok) {
+    toast(data.error || 'ошибка', 'err');
+    throw new Error(data.error);
+  }
+  return data.data;
+}
+
+// ---------- вкладки ----------
+document.querySelectorAll('nav button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach((b) => b.classList.remove('active'));
+    document.querySelectorAll('section').forEach((s) => s.classList.remove('active'));
+    btn.classList.add('active');
+    $('#tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---------- статус ----------
+function renderStatus(status) {
+  state.status = status;
+  const pill = $('#status-pill');
+  const text = $('#status-text');
+  if (status.simulated) {
+    pill.className = 'pill demo';
+    pill.textContent = 'демо-режим';
+    text.textContent = 'имитация RT3 — реальная игра не затрагивается';
+  } else if (status.attached) {
+    pill.className = 'pill on';
+    pill.textContent = 'подключено';
+    text.textContent = (status.process || 'RT3') + ' · pid ' + status.pid +
+      (status.window ? ' · окно: ' + status.window.title : ' · окно не найдено') +
+      (status.is_admin ? ' · админ' : '');
+  } else {
+    pill.className = 'pill';
+    pill.textContent = 'не подключено';
+    text.textContent = status.platform === 'windows'
+      ? 'запустите игру и нажмите «Подключиться к RT3»'
+      : 'Windows-игра недоступна: включите демо-режим';
+  }
+  const quick = [];
+  if (status.sim) {
+    quick.push('деньги компании: $' + fmt(status.sim.company_cash));
+    quick.push('деньги игрока: $' + fmt(status.sim.player_cash));
+    quick.push('скорость поезда: ' + status.sim.train_speed + ' км/ч');
+    quick.push('год: ' + status.sim.year);
+  }
+  if (status.frozen && status.frozen.length) quick.push('заморожено адресов: ' + status.frozen.length);
+  $('#quick-state').textContent = quick.length ? quick.join(' · ') : '—';
+  if (status.scan && status.scan.stats) {
+    const st = status.scan.stats;
+    $('#scan-info').textContent = 'кандидатов: ' + (status.scan.candidates === null ? 'снимок' : status.scan.candidates) +
+      ' · ' + st.mode + ' · ' + st.elapsed + ' c';
+  }
+  renderFrozen(status.frozen || []);
+  renderLog(status.events || []);
+  if (!$('#saves-dir').value && status.saves_dir) $('#saves-dir').value = status.saves_dir;
+  if (status.input_method) $('#input-method').value = status.input_method;
+}
+
+function renderLog(events) {
+  const box = $('#log');
+  box.innerHTML = events.slice().reverse().map((e) =>
+    `<div><span class="t">${e.time}</span>${escapeHtml(e.message)}</div>`).join('') ||
+    '<div class="muted">пусто</div>';
+}
+
+function renderFrozen(items) {
+  const body = $('#frozen-body');
+  if (!items.length) {
+    body.innerHTML = '<tr><td colspan="4" class="muted">ничего не заморожено</td></tr>';
+    return;
+  }
+  body.innerHTML = items.map((item) => `<tr>
+      <td class="mono">${item.address_hex}</td><td class="mono">${item.value}</td>
+      <td>${item.value_type}</td>
+      <td><button class="small" onclick="unfreeze('${item.address_hex}')">снять</button></td>
+    </tr>`).join('');
+}
+
+function fmt(n) { return Number(n || 0).toLocaleString('ru-RU'); }
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let typesLoaded = false;
+async function refresh() {
+  try {
+    renderStatus(await api('/api/status'));
+    if (!typesLoaded) {
+      typesLoaded = true;
+      loadValueTypes();
+    }
+  } catch (e) { /* уже показано */ }
+}
+
+// ---------- подключение ----------
+$('#btn-connect').onclick = async () => {
+  const selected = $('#process-list').value;
+  await api('/api/attach', selected ? { pid: Number(selected) } : {});
+  toast('Подключено к игре', 'ok');
+  refresh();
+};
+$('#btn-demo').onclick = async () => {
+  await api('/api/attach_demo', {});
+  toast('Демо-режим включён', 'ok');
+  refresh();
+};
+$('#btn-detach').onclick = async () => { await api('/api/detach', {}); refresh(); };
+$('#btn-refresh-proc').onclick = async () => {
+  const list = await api('/api/processes');
+  const select = $('#process-list');
+  select.innerHTML = '<option value="">— найти RT3 —</option>' +
+    list.map((p) => `<option value="${p.pid}">${escapeHtml(p.name)} (pid ${p.pid})</option>`).join('');
+  if (!list.length) toast('Процесс RT3.exe не найден. Запущена ли игра?', 'err');
+};
+
+// ---------- читы ----------
+let cheatData = [];
+async function loadCheats() {
+  cheatData = await api('/api/cheats');
+  const groups = {};
+  cheatData.forEach((c) => { (groups[c.category_label] = groups[c.category_label] || []).push(c); });
+  $('#cheat-list').innerHTML = Object.entries(groups).map(([label, items]) => `
+    <h3>${escapeHtml(label)}</h3>
+    ${items.map((c) => `<div class="cheat">
+        <div><b>${escapeHtml(c.title)}</b><small>${escapeHtml(c.description)}</small>
+          <small class="mono">${escapeHtml(c.code)}</small></div>
+        <button data-key="${escapeHtml(c.key)}">Применить</button>
+      </div>`).join('')}
+  `).join('');
+  document.querySelectorAll('#cheat-list button').forEach((btn) => {
+    btn.onclick = () => runCheat(btn.dataset.key);
+  });
+}
+
+async function runCheat(key) {
+  const times = Number($('#cheat-times').value || 1);
+  const result = await api('/api/cheat', { key, times });
+  toast(result.message, 'ok');
+  refresh();
+}
+
+$('#money-go').onclick = async () => {
+  const amount = $('#money-amount').value;
+  const target = $('#money-target').value;
+  const result = await api('/api/money', { amount, target });
+  toast(result.message + ' (начислено $' + fmt(result.granted) + ')', 'ok');
+  refresh();
+};
+$('#method-save').onclick = async () => {
+  const method = $('#input-method').value;
+  await api('/api/config/input_method', { method });
+  toast('Способ ввода сохранён: ' + method, 'ok');
+};
+
+// ---------- сканер ----------
+function loadValueTypes() {
+  if (!state.status) return;
+  const types = state.status.value_types || [];
+  const modes = (state.status.scan_modes || []).filter((m) => m.name !== 'unknown');
+  const typeSelect = $('#scan-type');
+  const modeSelect = $('#scan-mode');
+  const currentType = typeSelect.value;
+  const currentMode = modeSelect.value;
+  if (types.length) {
+    typeSelect.innerHTML = types.map((t) => `<option value="${t.name}">${escapeHtml(t.label)}</option>`).join('');
+    typeSelect.value = currentType || 'int32';
+  }
+  if (modes.length) {
+    modeSelect.innerHTML = modes.map((m) => `<option value="${m.name}">${escapeHtml(m.label)}</option>`).join('');
+    modeSelect.value = currentMode || 'exact';
+  }
+}
+
+$('#scan-first').onclick = async () => {
+  const type = $('#scan-type').value;
+  const value = $('#scan-value').value;
+  const data = await api('/api/scan/first', { value_type: type, value });
+  toast('Найдено адресов: ' + data.stats.candidates + ' за ' + data.stats.elapsed + ' c',
+        data.stats.candidates ? 'ok' : 'err');
+  state.page = 0;
+  await loadResults();
+  refresh();
+};
+$('#scan-frozen-scan').onclick = async () => {
+  const type = $('#scan-type').value;
+  await api('/api/scan/first', { value_type: type, value: null });
+  toast('Снимок памяти сделан. Меняйте значение в игре и жмите «Следующий скан».', 'ok');
+  refresh();
+};
+$('#scan-next').onclick = async () => {
+  const mode = $('#scan-mode').value;
+  const value = $('#scan-value2').value || null;
+  await api('/api/scan/next', { mode, value });
+  state.page = 0;
+  await loadResults();
+  refresh();
+};
+$('#scan-reset').onclick = async () => { await api('/api/scan/reset', {}); state.results = []; state.page = 0; renderResults(); refresh(); };
+
+async function loadResults() {
+  try {
+    const data = await api('/api/scan/results?offset=' + state.page + '&limit=' + state.pageSize);
+    state.results = data.items;
+    state.total = data.total;
+    renderResults();
+  } catch (e) { state.results = []; renderResults(); }
+}
+
+function renderResults() {
+  const body = $('#results-body');
+  $('#scan-page').textContent = state.total ? (state.page + 1) + '–' +
+    Math.min(state.page + state.pageSize, state.total) + ' из ' + state.total : '0';
+  if (!state.results.length) {
+    body.innerHTML = '<tr><td colspan="4" class="muted">пока пусто</td></tr>';
+    return;
+  }
+  body.innerHTML = state.results.map((row) => `<tr ondblclick="freezeRow('${row.address_hex}', '${row.value}')">
+      <td class="mono">${row.address_hex}</td>
+      <td class="mono">${escapeHtml(row.display)}</td>
+      <td><input style="width:150px" id="w-${row.address_hex}" placeholder="новое значение"></td>
+      <td class="row" style="gap:4px">
+        <button class="small" onclick="writeRow('${row.address_hex}')">Записать</button>
+        <button class="small" onclick="freezeRow('${row.address_hex}', '${row.value}')">Заморозить</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function writeRow(addr) {
+  const input = document.getElementById('w-' + addr);
+  if (!input || !input.value) { toast('введите новое значение в строке', 'err'); return; }
+  await api('/api/write', { address: addr, value: input.value });
+  toast('записано в ' + addr, 'ok');
+  await loadResults();
+}
+async function freezeRow(addr, value) {
+  await api('/api/freeze', { address: addr, value: String(value) });
+  toast('заморожено ' + addr + ' = ' + value, 'ok');
+  refresh();
+}
+async function unfreeze(addr) { await api('/api/unfreeze', { address: addr }); refresh(); }
+$('#unfreeze-all').onclick = async () => { await api('/api/unfreeze', {}); refresh(); };
+$('#scan-prev').onclick = async () => { state.page = Math.max(0, state.page - state.pageSize); await loadResults(); };
+$('#scan-nextpage').onclick = async () => {
+  if (state.total && state.page + state.pageSize < state.total) state.page += state.pageSize;
+  await loadResults();
+};
+
+// ---------- сохранения ----------
+async function loadSaves() {
+  const data = await api('/api/saves');
+  $('#saves-dir').value = data.saves_dir || $('#saves-dir').value;
+  const body = $('#saves-body');
+  const discovery = await api('/api/saves/discovery').catch(() => null);
+  $('#saves-hint').textContent = discovery && discovery.discovered.length
+    ? 'Найдено папок: ' + discovery.discovered.map((d) => d.path).join('; ')
+    : 'Автопоиск не нашёл папку. Впишите путь вручную (обычно Documents/My Games/Railroad Tycoon 3).';
+  if (!data.items.length) {
+    body.innerHTML = '<tr><td colspan="3" class="muted">файлов не найдено — проверьте путь</td></tr>';
+    return;
+  }
+  body.innerHTML = data.items.map((item) => `<tr>
+      <td class="mono">${escapeHtml(item.name)}</td>
+      <td>${(item.size / 1048576).toFixed(1)} МБ</td>
+      <td class="row" style="gap:4px">
+        <button class="small" onclick="inspectSave('${escapeJs(item.name)}')">Открыть</button>
+        <button class="small" onclick="backupSave('${escapeJs(item.name)}')">Копия</button>
+      </td>
+    </tr>`).join('');
+}
+function escapeJs(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+
+$('#saves-dir-save').onclick = async () => {
+  await api('/api/saves/dir', { path: $('#saves-dir').value });
+  toast('Путь сохранён', 'ok');
+  loadSaves();
+};
+$('#saves-refresh').onclick = loadSaves;
+
+async function inspectSave(name) {
+  const info = await api('/api/saves/inspect', { name });
+  state.save = info;
+  const companies = info.companies || [];
+  $('#save-info').innerHTML = `
+    <p><b>${escapeHtml(info.name)}</b><br>
+      <span class="muted">${(info.size / 1048576).toFixed(2)} МБ ·
+      версия ${info.version} — ${escapeHtml(info.version_label)}<br>
+      карта-источник: ${escapeHtml(info.source_map || '—')}<br>
+      sha256: <span class="mono">${info.sha256.slice(0, 16)}…</span></span></p>
+    ${companies.length ? `
+      <h3>Компании в файле</h3>
+      <table><thead><tr><th>Имя</th><th>Деньги</th><th></th></tr></thead><tbody>
+      ${companies.map((c) => `<tr>
+          <td>${escapeHtml(c.name || '(без имени)')}${c.active ? '' : ' <span class="muted">(ликвидирована)</span>'}</td>
+          <td class="mono">${fmt(c.cash)}</td>
+          <td><button class="small" onclick="pickCompany('${escapeJs(c.name)}')">править</button></td>
+        </tr>`).join('')}
+      </tbody></table>
+      <div class="row" style="margin-top:10px">
+        <input id="save-company" placeholder="имя компании" style="min-width:180px">
+        <input id="save-amount" placeholder="новая сумма денег" style="min-width:150px">
+        <label class="row" style="gap:4px"><input type="checkbox" id="save-dry"> пробный прогон</label>
+        <button id="save-apply" class="primary">Записать в файл</button>
+      </div>
+      <p class="hint">Перед записью автоматически делается резервная копия рядом с файлом.
+        Это экспериментальная функция: после правки загрузите сохранение в игре и проверьте баланс.</p>`
+      : '<p class="muted">Таблица компаний в файле не найдена — деньги править нельзя (карта без компаний или другой формат).</p>'}`;
+  const apply = $('#save-apply');
+  if (apply) {
+    apply.onclick = async () => {
+      const result = await api('/api/saves/cash', {
+        name: info.name,
+        company: $('#save-company').value,
+        amount: $('#save-amount').value,
+        dry_run: $('#save-dry').checked,
+      });
+      toast('Готово: ' + result.company + ' ' + fmt(result.old_cash) + ' → ' + fmt(result.new_cash) +
+            (result.backup ? ' (копия: ' + result.backup + ')' : ''), 'ok');
+      inspectSave(info.name);
+    };
+  }
+}
+function pickCompany(name) { const input = $('#save-company'); if (input) input.value = name; }
+
+async function backupSave(name) {
+  const result = await api('/api/saves/backup', { name });
+  toast('Резервная копия: ' + result.backup, 'ok');
+}
+
+// ---------- старт ----------
+(async function start() {
+  await refresh();
+  await loadCheats();
+  loadValueTypes();
+  await loadSaves().catch(() => {});
+  setInterval(refresh, 4000);
+})();
+</script>
+</body>
+</html>
