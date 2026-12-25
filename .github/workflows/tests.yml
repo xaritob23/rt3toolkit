@@ -43,5 +43,12 @@ jobs:
       - name: CLI smoke
         shell: bash
         run: |
-          python -m rt3kit types
-          python -m rt3kit doctor
+          for cmd in types doctor; do
+            if ! python -m rt3kit "$cmd" > cli-$cmd.log 2>&1; then
+              head -20 "cli-$cmd.log" | while IFS= read -r line; do
+                echo "::error title=rt3kit $cmd::${line}"
+              done
+              tail -30 "cli-$cmd.log"
+              exit 1
+            fi
+          done
