@@ -81,6 +81,26 @@ def _print(message: str = "") -> None:
     print(message)
 
 
+def _setup_console() -> None:
+    """Русский текст в консоли не должен падать на нерусской Windows.
+
+    На английской Windows кодировка консоли cp1252, и print("Деньги") бросает
+    UnicodeEncodeError. Переключаем поток на UTF-8 (в паре с chcp 65001 в .bat)
+    или, в крайнем случае, на замену непечатаемых символов.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            try:
+                reconfigure(errors="replace")
+            except Exception:
+                pass
+
+
 def cmd_web(args) -> int:
     from .server import serve
 
@@ -95,16 +115,24 @@ def cmd_doctor(args) -> int:
     from . import winapi
 
     trainer = Trainer()
+    problems = []
+
+    def attempt(label, func, default=None):
+        try:
+            return func()
+        except Exception as exc:  # диагностика не должна падать
+            problems.append("%s: %s" % (label, exc))
+            return default
+
     _print("RT3 Toolkit %s" % __version__)
     _print("ОС: %s (%s)" % (sys.platform, "поддерживается" if winapi.IS_WINDOWS else "только демо-режим"))
     if winapi.IS_WINDOWS:
         _print("Запуск от администратора: %s" % ("да" if winapi.is_admin() else "НЕТ (запустите от админа)"))
-        _print("SeDebugPrivilege: %s" % ("включена" if winapi.enable_debug_privilege() else "нет"))
-        try:
-            processes = winapi.find_game_processes()
-        except winapi.Win32Error as exc:
-            processes = []
-            _print("Ошибка перечисления процессов: %s" % exc)
+        _print(
+            "SeDebugPrivilege: %s"
+            % ("включена" if attempt("привилегии", winapi.enable_debug_privilege, False) else "нет")
+        )
+        processes = attempt("перечисление процессов", winapi.find_game_processes, []) or []
         if processes:
             for process in processes:
                 window = winapi.find_game_window(process.pid)
@@ -118,10 +146,15 @@ def cmd_doctor(args) -> int:
                 )
         else:
             _print("Игра: процесс RT3.exe не найден (запустите Railroad Tycoon 3)")
-    _print("Папка сохранений: %s" % (trainer.saves_dir() or "не найдена"))
-    for item in saves_mod.discover_save_dirs():
+    _print("Папка сохранений: %s" % (attempt("поиск сохранений", trainer.saves_dir, "") or "не найдена"))
+    for item in attempt("поиск сохранений", saves_mod.discover_save_dirs, []) or []:
         _print("  найдено: %s (%d файлов)" % (item["path"], item["files"]))
     _print("Конфиг: %s" % trainer.config.path)
+    if problems:
+        _print("")
+        _print("Замечания диагностики:")
+        for problem in problems:
+            _print("  - %s" % problem)
     if args.demo:
         trainer.attach_demo()
         _print("Демо-режим: %s" % ("работает" if trainer.simulated else "ошибка"))
@@ -253,6 +286,7 @@ def cmd_types(args) -> int:
 
 
 def main(argv=None) -> int:
+    _setup_console()
     parser = build_parser()
     args = parser.parse_args(argv)
     command = getattr(args, "command", None)

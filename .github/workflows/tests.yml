@@ -9,8 +9,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ["3.9", "3.12"]
+        include:
+          - os: ubuntu-latest
+            python: "3.12"
+          - os: ubuntu-22.04
+            python: "3.9"
+          - os: windows-latest
+            python: "3.12"
+          - os: windows-latest
+            python: "3.9"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -18,13 +25,30 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install
+        shell: bash
         run: |
           python -m pip install --upgrade pip
           python -m pip install pytest
           python -m pip install -e .
       - name: Tests
-        run: python -m pytest -q
-      - name: CLI smoke
+        shell: bash
         run: |
-          python -m rt3kit types
-          python -m rt3kit doctor
+          python -m pytest -q --tb=line > pytest.log 2>&1 && exit 0
+          # Показываем падения как аннотации check-run: их видно через API.
+          grep -E "^(FAILED|[A-Za-z].*Error|E  )" pytest.log | head -20 | while IFS= read -r line; do
+            echo "::error title=pytest::${line//$'\n'/ }"
+          done
+          tail -40 pytest.log
+          exit 1
+      - name: CLI smoke
+        shell: bash
+        run: |
+          for cmd in types doctor; do
+            if ! python -m rt3kit "$cmd" > cli-$cmd.log 2>&1; then
+              head -20 "cli-$cmd.log" | while IFS= read -r line; do
+                echo "::error title=rt3kit $cmd::${line}"
+              done
+              tail -30 "cli-$cmd.log"
+              exit 1
+            fi
+          done

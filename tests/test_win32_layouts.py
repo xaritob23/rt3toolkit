@@ -40,10 +40,14 @@ def test_processentry32w_layout():
 def test_memory_basic_information_size():
     struct_cls = memory._MemoryBasicInformation if IS_64 else memory._MemoryBasicInformation32
     assert ctypes.sizeof(struct_cls) == (48 if IS_64 else 28)
+    # Win64: Base 0, AllocationBase 8, AllocationProtect 16, RegionSize 24,
+    #        State 32, Protect 36, Type 40; Win32: 0, 4, 8, 12, 16, 20, 24
     assert struct_cls.BaseAddress.offset == 0
     assert struct_cls.AllocationBase.offset == ctypes.sizeof(ctypes.c_void_p)
-    assert struct_cls.RegionSize.offset == (16 if IS_64 else 12)
+    assert struct_cls.RegionSize.offset == (24 if IS_64 else 12)
+    assert struct_cls.State.offset == (32 if IS_64 else 16)
     assert struct_cls.Protect.offset == (36 if IS_64 else 20)
+    assert struct_cls.Type.offset == (40 if IS_64 else 24)
 
 
 def test_structures_have_required_fields():
