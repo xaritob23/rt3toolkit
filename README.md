@@ -39,8 +39,9 @@ PvZ Toolkit для Plants vs. Zombies: небольшая программа, к
 
 1. Поставьте **Python 3.9+** с [python.org](https://www.python.org/downloads/windows/)
    (галочка «Add python.exe to PATH»).
-2. Скачайте этот репозиторий: `git clone https://github.com/xaritob23/rt3toolkit` или
-   **Code → Download ZIP** и распакуйте, например, в `C:\rt3toolkit`.
+2. Скачайте этот репозиторий: `git clone https://github.com/xaritob23/rt3toolkit`,
+   **Code → Download ZIP** или архив из [релиза](https://github.com/xaritob23/rt3toolkit/releases/latest) —
+   и распакуйте, например, в `C:\rt3toolkit`.
 3. Двойной щелчок по **`start.bat`** → откроется браузер с интерфейсом.
 4. Запустите Railroad Tycoon 3 и нажмите **«Подключиться к RT3»**.
 

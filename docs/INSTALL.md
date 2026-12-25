@@ -44,9 +44,11 @@ git clone https://github.com/xaritob23/rt3toolkit C:\rt3toolkit
 
 Вариант Б — без Git:
 
-1. Откройте <https://github.com/xaritob23/rt3toolkit>.
-2. Зелёная кнопка **Code → Download ZIP**.
-3. Распакуйте архив в `C:\rt3toolkit` (важно: не запускайте из ZIP-архива,
+1. Откройте страницу релизов: <https://github.com/xaritob23/rt3toolkit/releases/latest>
+   и скачайте **Source code (zip)** из блока «Assets».
+   Либо на главной странице репозитория <https://github.com/xaritob23/rt3toolkit> —
+   зелёная кнопка **Code → Download ZIP**.
+2. Распакуйте архив в `C:\rt3toolkit` (важно: не запускайте из ZIP-архива,
    распакуйте на диск).
 
 ### Шаг 3. Запустить
