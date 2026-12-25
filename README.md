@@ -1,5 +1,7 @@
 # RT3 Toolkit
 
+[![tests](https://github.com/xaritob23/rt3toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/xaritob23/rt3toolkit/actions/workflows/tests.yml)
+
 Тренер и редактор для **Railroad Tycoon 3** (PopTop, 2003) — по духу то же самое, что
 PvZ Toolkit для Plants vs. Zombies: небольшая программа, которая подключается к игре
 и даёт менять то, что в обычной игре менять нельзя.
